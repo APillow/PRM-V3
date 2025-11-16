@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Person {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  fullName  String
+  nickname  String?
+  email     String? @unique
+  phone     String?
+  notes     String?
+  activities ActivityAttendee[]
+  tags      PersonTag[]
+  notesRel  Note[]    @relation("PersonNotes")
+}
+
+model Activity {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  title     String
+  occurredAt DateTime
+  location  String?
+  body      String?
+  attendees ActivityAttendee[]
+  tags      ActivityTag[]
+  notesRel  Note[]    @relation("ActivityNotes")
+}
+
+model Tag {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  label     String   @unique
+  activityLinks ActivityTag[]
+  personLinks   PersonTag[]
+}
+
+model ActivityAttendee {
+  activityId String
+  personId   String
+  role       String?
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  person     Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  @@id([activityId, personId])
+}
+
+model ActivityTag {
+  activityId String
+  tagId      String
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  @@id([activityId, tagId])
+}
+
+model PersonTag {
+  personId String
+  tagId    String
+  person   Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+  tag      Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  @@id([personId, tagId])
+}
+
+model Note {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  body      String
+  activityId String?
+  personId   String?
+  activity   Activity? @relation("ActivityNotes", fields: [activityId], references: [id], onDelete: Cascade)
+  person     Person?   @relation("PersonNotes", fields: [personId], references: [id], onDelete: Cascade)
+}
